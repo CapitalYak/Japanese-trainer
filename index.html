@@ -1400,6 +1400,54 @@ window.GENKI = {
     var box = el("vocabQuizBox");
     if(!vq) return;
 
+    if(vq.mode === "write"){
+  box.innerHTML =
+    '<div style="margin-top:24px;border-top:1px solid var(--line);padding-top:16px">' +
+      '<div class="meta"><span>Word ' + (vq.i + 1) + " / " + vq.queue.length + "</span>" +
+      "<span>Correct: " + vq.correct + "</span></div>" +
+      '<div class="prompt">' + esc(w[2]) + "</div>" +
+      '<form class="type" id="vqForm" autocomplete="off">' +
+        '<input id="vqInput" type="text" spellcheck="false" autocomplete="off" ' +
+        'placeholder="Type the Japanese word…" aria-label="Japanese word">' +
+        '<button class="ghost" type="submit">Check</button>' +
+      "</form>" +
+      '<div class="feedback" id="vqFb"></div>' +
+    "</div>";
+
+  var input = el("vqInput");
+  input.focus();
+
+  el("vqForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    if(vq.answered) return;
+    vq.answered = true;
+
+    var given = input.value.trim().normalize("NFC");
+    var accepted = [w[0], w[1]].map(function(answer){
+      return answer.trim().normalize("NFC");
+    });
+    var ok = accepted.indexOf(given) !== -1;
+
+    input.disabled = true;
+    input.classList.add(ok ? "correct" : "wrong");
+    if(ok) vq.correct++;
+
+    gRecord(vq.ls.id + "|v|" + w[0], ok);
+
+    var fb = el("vqFb");
+    fb.className = "feedback " + (ok ? "good" : "bad");
+    fb.innerHTML = ok
+      ? "Correct"
+      : "Answer: <code>" + esc(w[0]) + "</code> (" + esc(w[1]) + ")";
+
+    vq.advanceId = setTimeout(function(){
+      vq.i++;
+      renderVocabQuestion();
+    }, ok ? 700 : 1500);
+  });
+
+  return;
+}
     if(vq.i >= vq.queue.length){
       box.innerHTML =
         '<div style="margin-top:24px;text-align:center">' +
